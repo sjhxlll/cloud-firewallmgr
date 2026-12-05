@@ -6,7 +6,7 @@
 	<div class="panel panel-default panel-intro">
 	<div class="panel-body">
 	
-<form onsubmit="return searchSubmit()" method="GET" class="form-inline" id="searchToolbar">
+<form onsubmit="return doSearch()" method="GET" class="form-inline" id="searchToolbar">
   <div class="form-group">
 	<label>云账户</label>
 	<select name="aid" id="aid" class="form-control" style="min-width:200px;">
@@ -27,7 +27,7 @@
 	<input type="text" class="form-control" name="kw" placeholder="安全组名称">
   </div>
   <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> 搜索</button>
-  <a href="javascript:searchClear()" class="btn btn-default" title="刷新安全组列表"><i class="fa fa-refresh"></i> 刷新</a>
+  <a href="javascript:reloadTable()" class="btn btn-default" title="刷新安全组列表"><i class="fa fa-refresh"></i> 刷新</a>
   <a href="javascript:createGroup()" class="btn btn-success"><i class="fa fa-plus"></i> 新建安全组</a>
 </form>
 
@@ -62,7 +62,7 @@ function fillRegions(type){
 	var sel = $('#region');
 	var pre = sel.val();
 	sel.empty();
-	sel.append('<option value="">请选择地域</option>');
+	sel.append('<option value="">全部地域</option>');
 	if(type && regions[type]){
 		Object.keys(regions[type]).forEach(function(id){
 			sel.append('<option value="'+id+'">'+regions[type][id]+'</option>');
@@ -73,20 +73,41 @@ function fillRegions(type){
 	}
 }
 
+function reloadTable(){
+	$('#listTable').bootstrapTable('refresh');
+}
+
+function doSearch(){
+	reloadTable();
+	return false;
+}
+
 $(document).ready(function(){
 	updateToolbar();
+
+	// 默认选中第一个账户
+	if(!$('#aid').val() && accounts.length > 0){
+		$('#aid').val(accounts[0].id);
+	}
 	fillRegions(currentAccountType());
+
+	// 地域优先取 URL 参数，否则默认第一个地域
 	if(window.$_GET && window.$_GET['region']){
 		$('#region').val(window.$_GET['region']);
+	}
+	if(!$('#region').val()){
+		var first = $('#region option').eq(1).val();
+		if(first) $('#region').val(first);
 	}
 
 	$('#aid').on('change', function(){
 		fillRegions(currentAccountType());
-		$('#region').val('');
-		$('#listTable').bootstrapTable('selectPage', 1);
+		var first = $('#region option').eq(1).val();
+		$('#region').val(first || '');
+		reloadTable();
 	});
 	$('#region').on('change', function(){
-		$('#listTable').bootstrapTable('selectPage', 1);
+		reloadTable();
 	});
 
 	$("#listTable").bootstrapTable({
@@ -148,7 +169,7 @@ function createGroup(){
 				success: function(data){
 					layer.close(ii);
 					if(data.code == 0){
-						layer.alert(data.msg, {icon: 1}, function(){ $('#listTable').bootstrapTable('refresh'); });
+						layer.alert(data.msg, {icon: 1}, function(){ reloadTable(); });
 					}else{
 						layer.alert(data.msg, {icon: 2});
 					}
@@ -171,7 +192,7 @@ function delGroup(groupid){
 			success: function(data){
 				layer.close(ii);
 				if(data.code == 0){
-					layer.alert(data.msg, {icon: 1}, function(){ $('#listTable').bootstrapTable('refresh'); });
+					layer.alert(data.msg, {icon: 1}, function(){ reloadTable(); });
 				}else{
 					layer.alert(data.msg, {icon: 2});
 				}

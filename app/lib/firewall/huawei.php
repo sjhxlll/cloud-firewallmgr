@@ -55,6 +55,9 @@ class huawei implements FirewallInterface
     public function getSecurityGroupList($region, $pageNumber = 1, $pageSize = 20, $keyword = null)
     {
         $query = ['limit' => '200'];
+        if ($keyword !== null && $keyword !== '') {
+            $query['name'] = $keyword;
+        }
         $data = $this->request($this->vpcEndpoint($region), 'GET', '/v1/' . $this->project_id . '/security-groups', $query);
         if ($data === false) return false;
         $list = [];
