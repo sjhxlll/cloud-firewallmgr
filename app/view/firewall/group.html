@@ -1,0 +1,183 @@
+{extend name="common/layout" /}
+{block name="title"}安全组管理{/block}
+{block name="main"}
+<div class="row">
+	<div class="col-xs-12 center-block" style="float: none;">
+	<div class="panel panel-default panel-intro">
+	<div class="panel-body">
+	
+<form onsubmit="return searchSubmit()" method="GET" class="form-inline" id="searchToolbar">
+  <div class="form-group">
+	<label>云账户</label>
+	<select name="aid" id="aid" class="form-control" style="min-width:200px;">
+	  <option value="">请选择云账户</option>
+	  {volist name="accounts" id="a"}
+	  <option value="{$a.id}" data-type="{$a.type}" data-create="{$a.create}">{$a.name}</option>
+	  {/volist}
+	</select>
+  </div>
+  <div class="form-group">
+	<label>地域</label>
+	<select name="region" id="region" class="form-control" style="min-width:180px;">
+	  <option value="">请选择地域</option>
+	</select>
+  </div>
+  <div class="form-group">
+	<label>搜索</label>
+	<input type="text" class="form-control" name="kw" placeholder="安全组名称">
+  </div>
+  <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> 搜索</button>
+  <a href="javascript:searchClear()" class="btn btn-default" title="刷新安全组列表"><i class="fa fa-refresh"></i> 刷新</a>
+  <a href="javascript:createGroup()" class="btn btn-success"><i class="fa fa-plus"></i> 新建安全组</a>
+</form>
+
+      <table id="listTable">
+	  </table>
+    </div>
+  </div>
+</div>
+</div>
+{/block}
+{block name="script"}
+<script src="/static/js/layer/layer.js"></script>
+<script src="/static/js/bootstrap-table-1.21.4.min.js"></script>
+<script src="/static/js/bootstrap-table-page-jump-to-1.21.4.min.js"></script>
+<script src="/static/js/custom.js?v=1006"></script>
+<script>
+var accounts = {$accounts|json_encode|raw};
+var regions = {$regions|json_encode|raw};
+
+function currentAccountType(){
+	var aid = $('#aid').val();
+	var type = null;
+	$('#aid option').each(function(){
+		if($(this).val() == aid){
+			type = $(this).data('type');
+		}
+	});
+	return type;
+}
+
+function fillRegions(type){
+	var sel = $('#region');
+	var pre = sel.val();
+	sel.empty();
+	sel.append('<option value="">请选择地域</option>');
+	if(type && regions[type]){
+		Object.keys(regions[type]).forEach(function(id){
+			sel.append('<option value="'+id+'">'+regions[type][id]+'</option>');
+		});
+	}
+	if(pre){
+		sel.val(pre);
+	}
+}
+
+$(document).ready(function(){
+	updateToolbar();
+	fillRegions(currentAccountType());
+	if(window.$_GET && window.$_GET['region']){
+		$('#region').val(window.$_GET['region']);
+	}
+
+	$('#aid').on('change', function(){
+		fillRegions(currentAccountType());
+		$('#region').val('');
+		$('#listTable').bootstrapTable('selectPage', 1);
+	});
+	$('#region').on('change', function(){
+		$('#listTable').bootstrapTable('selectPage', 1);
+	});
+
+	$("#listTable").bootstrapTable({
+		url: '/firewall/group/data',
+		classes: 'table table-striped table-hover table-bordered',
+		columns: [
+			{
+				field: 'GroupId',
+				title: '安全组ID',
+			},
+			{
+				field: 'Name',
+				title: '名称',
+				formatter: function(value, row, index) {
+					var t = row.Type ? ' <span class="label label-default">'+row.Type+'</span>' : '';
+					return value + t;
+				}
+			},
+			{
+				field: 'Description',
+				title: '描述',
+			},
+			{
+				field: 'CreateTime',
+				title: '创建时间',
+			},
+			{
+				field: 'action',
+				title: '操作',
+				formatter: function(value, row, index) {
+					return '<a href="/firewall/rule?aid='+$('#aid').val()+'&region='+encodeURIComponent($('#region').val())+'&groupid='+encodeURIComponent(row.GroupId)+'&groupname='+encodeURIComponent(row.Name)+'" class="btn btn-info btn-xs">规则</a> <a href="javascript:delGroup(\''+row.GroupId+'\')" class="btn btn-danger btn-xs">删除</a>';
+				}
+			},
+		],
+	})
+})
+
+function createGroup(){
+	var aid = $('#aid').val();
+	var region = $('#region').val();
+	if(!aid || !region){
+		layer.alert('请先选择云账户和地域', {icon: 0});
+		return;
+	}
+	layer.prompt({title: '新建安全组', formType: 0, value: '', area: ['420px', 'auto']}, function(name, index){
+		name = $.trim(name);
+		if(!name){
+			layer.alert('请填写安全组名称', {icon: 0});
+			return;
+		}
+		layer.prompt({title: '安全组描述（可留空）', formType: 0, value: '', area: ['420px', 'auto']}, function(desc, idx){
+			layer.close(idx);
+			var ii = layer.load(2);
+			$.ajax({
+				type: 'POST',
+				url: '/firewall/group/create',
+				data: {aid: aid, region: region, name: name, description: desc},
+				dataType: 'json',
+				success: function(data){
+					layer.close(ii);
+					if(data.code == 0){
+						layer.alert(data.msg, {icon: 1}, function(){ $('#listTable').bootstrapTable('refresh'); });
+					}else{
+						layer.alert(data.msg, {icon: 2});
+					}
+				}
+			});
+		});
+	});
+}
+
+function delGroup(groupid){
+	var aid = $('#aid').val();
+	var region = $('#region').val();
+	layer.confirm('确定要删除该安全组吗？此操作不可恢复。', {title: '提示', icon: 0}, function(){
+		var ii = layer.load(2);
+		$.ajax({
+			type: 'POST',
+			url: '/firewall/group/delete',
+			data: {aid: aid, region: region, groupid: groupid},
+			dataType: 'json',
+			success: function(data){
+				layer.close(ii);
+				if(data.code == 0){
+					layer.alert(data.msg, {icon: 1}, function(){ $('#listTable').bootstrapTable('refresh'); });
+				}else{
+					layer.alert(data.msg, {icon: 2});
+				}
+			}
+		});
+	});
+}
+</script>
+{/block}

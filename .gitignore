@@ -1,0 +1,10 @@
+/.idea
+/.vscode
+/vendor
+*.log
+.env
+.ace-tool/
+/.codex-tmp/dns-panel-ref/
+/runtime
+!/runtime/.gitignore
+/database

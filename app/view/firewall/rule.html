@@ -1,0 +1,253 @@
+{extend name="common/layout" /}
+{block name="title"}安全组规则{/block}
+{block name="main"}
+<div class="row">
+	<div class="col-xs-12 center-block" style="float: none;">
+	<div class="panel panel-default panel-intro">
+	<div class="panel-heading">
+		<h3 class="panel-title">
+			<a href="/firewall/group?aid={$aid}&region={$region}" class="btn btn-sm btn-default pull-right" style="margin-top:-6px"><i class="fa fa-reply fa-fw"></i> 返回安全组</a>
+			安全组规则 - {$groupname}
+		</h3>
+	</div>
+	<div class="panel-body">
+
+	<div class="row">
+		<div class="col-sm-12">
+			<form class="form-inline" onsubmit="return false" id="addForm" style="padding: 10px; background: #f7f9fb; border-radius: 4px; margin-bottom: 12px;">
+				<div class="form-group">
+					<label>方向</label>
+					<select id="f_direction" class="form-control">
+						<option value="ingress">入方向</option>
+						<option value="egress">出方向</option>
+					</select>
+				</div>
+				<div class="form-group">
+					<label>协议</label>
+					<select id="f_protocol" class="form-control">
+						<option value="tcp">TCP</option>
+						<option value="udp">UDP</option>
+						<option value="icmp">ICMP</option>
+						<option value="all">全部</option>
+					</select>
+				</div>
+				<div class="form-group">
+					<label>端口</label>
+					<input type="text" id="f_port" class="form-control" placeholder="如 22 或 22-80，留空为全部" style="width:190px;">
+				</div>
+				<div class="form-group">
+					<label>网段</label>
+					<input type="text" id="f_cidr" class="form-control" placeholder="0.0.0.0/0" style="width:140px;">
+				</div>
+				{if $meta.action}
+				<div class="form-group">
+					<label>策略</label>
+					<select id="f_action" class="form-control">
+						<option value="accept">允许</option>
+						<option value="drop">拒绝</option>
+					</select>
+				</div>
+				{/if}
+				{if $meta.priority}
+				<div class="form-group">
+					<label>优先级</label>
+					<input type="number" id="f_priority" class="form-control" value="1" min="1" max="100" style="width:80px;">
+				</div>
+				{/if}
+				<div class="form-group">
+					<label>描述</label>
+					<input type="text" id="f_description" class="form-control" placeholder="可留空" style="width:140px;">
+				</div>
+				<button type="button" class="btn btn-success" onclick="addRule()"><i class="fa fa-plus"></i> 添加规则</button>
+			</form>
+		</div>
+	</div>
+
+	<div class="form-inline" style="margin-bottom: 8px;">
+		<div class="form-group">
+			<label>方向筛选</label>
+			<select id="directionFilter" class="form-control">
+				<option value="">全部</option>
+				<option value="ingress">入方向</option>
+				<option value="egress">出方向</option>
+			</select>
+		</div>
+		<a href="javascript:refreshTable()" class="btn btn-default" title="刷新规则列表"><i class="fa fa-refresh"></i> 刷新</a>
+	</div>
+
+      <table id="listTable">
+	  </table>
+    </div>
+  </div>
+</div>
+</div>
+{/block}
+{block name="script"}
+<script src="/static/js/layer/layer.js"></script>
+<script src="/static/js/bootstrap-table-1.21.4.min.js"></script>
+<script src="/static/js/custom.js?v=1006"></script>
+<script>
+var aid = {$aid};
+var region = '{$region}';
+var groupid = '{$groupid}';
+
+function tableUrl(){
+	return '/firewall/rule/data?aid='+aid+'&region='+encodeURIComponent(region)+'&groupid='+encodeURIComponent(groupid);
+}
+
+function refreshTable(){
+	$('#listTable').bootstrapTable('refresh');
+}
+
+function directionText(d){
+	return d == 'egress' ? '出方向' : '入方向';
+}
+
+function portText(p){
+	return (p === '' || p === null) ? '全部' : p;
+}
+
+function actionText(a){
+	return a == 'drop' ? '<span class="label label-danger">拒绝</span>' : '<span class="label label-success">允许</span>';
+}
+
+$(document).ready(function(){
+	updateToolbar();
+	$('#directionFilter').on('change', function(){
+		var v = $(this).val();
+		if(v){
+			$('#listTable').bootstrapTable('filterBy', {Direction: v});
+		}else{
+			$('#listTable').bootstrapTable('filterBy', {});
+		}
+	});
+
+	$("#listTable").bootstrapTable({
+		url: tableUrl(),
+		classes: 'table table-striped table-hover table-bordered',
+		pagination: false,
+		columns: [
+			{
+				field: 'Direction',
+				title: '方向',
+				formatter: function(value){ return directionText(value); }
+			},
+			{
+				field: 'Protocol',
+				title: '协议',
+				formatter: function(value){ return (value||'').toUpperCase(); }
+			},
+			{
+				field: 'Port',
+				title: '端口',
+				formatter: function(value){ return portText(value); }
+			},
+			{
+				field: 'Cidr',
+				title: '网段/对象',
+				formatter: function(value, row){
+					if(value) return value;
+					if(row.GroupId) return '<span class="text-primary">安全组:'+row.GroupId+'</span>';
+					return '';
+				}
+			},
+			{
+				field: 'Action',
+				title: '策略',
+				formatter: function(value){ return actionText(value); }
+			},
+			{
+				field: 'Priority',
+				title: '优先级',
+			},
+			{
+				field: 'Description',
+				title: '描述',
+			},
+			{
+				field: 'op',
+				title: '操作',
+				formatter: function(value, row){
+					var key = encodeURIComponent(JSON.stringify(row)).replace(/'/g, '%27');
+					return '<a href="javascript:delRule(\''+key+'\')" class="btn btn-danger btn-xs">删除</a>';
+				}
+			},
+		],
+	})
+})
+
+function addRule(){
+	var direction = $('#f_direction').val();
+	var protocol = $('#f_protocol').val();
+	var port = $.trim($('#f_port').val());
+	var cidr = $.trim($('#f_cidr').val());
+	var action = $('#f_action').length ? $('#f_action').val() : 'accept';
+	var priority = $('#f_priority').length ? parseInt($('#f_priority').val()) : 1;
+	var description = $.trim($('#f_description').val());
+	if(!cidr){
+		layer.alert('请填写源/目标网段', {icon: 0});
+		return;
+	}
+	var ii = layer.load(2);
+	$.ajax({
+		type: 'POST',
+		url: '/firewall/rule/add',
+		data: {
+			aid: aid,
+			region: region,
+			groupid: groupid,
+			direction: direction,
+			protocol: protocol,
+			port: port,
+			cidr: cidr,
+			action: action,
+			priority: priority,
+			description: description
+		},
+		dataType: 'json',
+		success: function(data){
+			layer.close(ii);
+			if(data.code == 0){
+				layer.alert(data.msg, {icon: 1}, function(){ refreshTable(); });
+			}else{
+				layer.alert(data.msg, {icon: 2});
+			}
+		}
+	});
+}
+
+function delRule(key){
+	var row = JSON.parse(decodeURIComponent(key));
+	layer.confirm('确定要删除该条规则吗？', {title: '提示', icon: 0}, function(){
+		var ii = layer.load(2);
+		$.ajax({
+			type: 'POST',
+			url: '/firewall/rule/delete',
+			data: {
+				aid: aid,
+				region: region,
+				groupid: groupid,
+				ruleid: row.RuleId,
+				direction: row.Direction,
+				protocol: row.Protocol,
+				port: row.Port,
+				cidr: row.Cidr,
+				groupid2: row.GroupId,
+				action: row.Action,
+				priority: row.Priority,
+				policyindex: row.PolicyIndex
+			},
+			dataType: 'json',
+			success: function(data){
+				layer.close(ii);
+				if(data.code == 0){
+					layer.alert(data.msg, {icon: 1}, function(){ refreshTable(); });
+				}else{
+					layer.alert(data.msg, {icon: 2});
+				}
+			}
+		});
+	});
+}
+</script>
+{/block}
