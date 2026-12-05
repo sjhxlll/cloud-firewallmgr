@@ -1,210 +1,87 @@
-# 彩虹聚合DNS管理系统
+# 聚合防火墙管理系统（cloud-firewallmgr）
 
-<div align="center">
+基于 [彩虹聚合DNS管理系统（dnsmgr）](https://github.com/netcccyun/dnsmgr) 的 ThinkPHP 架构改造而来，用于在**单一网站内**通过 **AccessKey/SecretKey（AK/SK）** 管理多家云厂商的**安全组（防火墙）规则**，免去登录各家云厂商网页控制台（免密/免网页登录）即可增删防火墙规则。
 
-[![GitHub stars](https://img.shields.io/github/stars/netcccyun/dnsmgr?style=flat)](https://github.com/netcccyun/dnsmgr/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/netcccyun/dnsmgr?style=flat)](https://github.com/netcccyun/dnsmgr/forks)
-[![Docker Pulls](https://img.shields.io/docker/pulls/netcccyun/dnsmgr?style=flat)](https://hub.docker.com/r/netcccyun/dnsmgr)
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/netcccyun/dnsmgr)](https://github.com/netcccyun/dnsmgr/releases)
-[![GitHub last commit](https://img.shields.io/github/last-commit/netcccyun/dnsmgr)](https://github.com/netcccyun/dnsmgr/commits/main)
+> 说明：本项目复用 dnsmgr 的登录鉴权、中间件、布局与三套云厂商 AK/SK 签名客户端（`app/lib/client/*`），在其上新增了一个与「域名解析」平行的「防火墙」模块。
 
-</div>
+## 已支持的云厂商
 
-彩虹聚合DNS管理系统 是一款基于ThinkPHP开发的网站程序，可实现在单一网站内管理多个平台的域名解析，目前已支持的域名解析平台有：阿里云、腾讯云、华为云、百度云、西部数码、火山引擎、DNSLA、CloudFlare、AWS Route 53、Namesilo、PowerDNS
+| 厂商 | 产品 | AK/SK 字段 | 接入点 | 策略/优先级 |
+| --- | --- | --- | --- | --- |
+| 阿里云 | ECS 安全组 | AccessKeyId / AccessKeySecret | `ecs.aliyuncs.com` | 支持 允许/拒绝、优先级 |
+| 腾讯云 | VPC 安全组 | SecretId / SecretKey | `vpc.tencentcloudapi.com` | 支持 允许/拒绝 |
+| 华为云 | VPC 安全组 | AccessKeyId / SecretAccessKey + 项目ID | `vpc.{region}.myhuaweicloud.com` | 仅放行（华为安全组规则不支持 deny） |
 
 ## 功能特性
 
-- 多用户管理，可为每个用户可分配不同的域名解析权限；
-- 提供API接口，可获取域名单独的登录链接，方便各种IDC系统对接；
-- 容灾切换功能，支持ping、tcp、http(s)检测协议并自动暂停/修改域名解析，并支持发送通知；
-- 定时切换功能，设置在指定时间/周期，自动修改/开启/暂停/删除域名解析；
-- CF优选IP功能，支持获取最新的Cloudflare优选IP，并自动更新到解析记录；
-- SSL证书申请与自动部署功能，支持从Let's Encrypt等渠道申请SSL证书，并自动部署到各种面板、云服务商、服务器等；
-- 支持邮件、微信公众号、Telegram、钉钉、飞书、企业微信等多种通知渠道；
-- 提供MCP接口，可通过 AI Agent管理域名解析、容灾切换、SSL证书等功能。
+- 多平台安全组统一管理：单一后台查看/新建/删除 阿里云、腾讯云、华为云 的安全组；
+- 安全组规则管理：查看、添加、删除 入方向 / 出方向 规则，支持协议（TCP/UDP/ICMP/ALL）、端口、网段(CIDR)、策略、优先级、描述；
+- 地域（Region）下拉选择，内置三家云厂商常用地域列表；
+- AK/SK 有效性校验：添加账户时即时验证密钥是否可用；
+- 复用 dnsmgr 的多用户、登录、代理服务器、操作日志等基础设施。
+
+## 目录结构（新增文件）
+
+```
+app/lib/FirewallInterface.php          # 防火墙接口抽象
+app/lib/FirewallHelper.php             # 配置元数据 + 地域列表 + getModel()
+app/lib/firewall/aliyun.php            # 阿里云 ECS 安全组实现
+app/lib/firewall/tencent.php           # 腾讯云 VPC 安全组实现
+app/lib/firewall/huawei.php            # 华为云 VPC 安全组实现
+app/controller/Firewall.php            # 控制器（账户/安全组/规则）
+app/view/firewall/account.html         # 防火墙账户列表页
+app/view/firewall/account_add.html     # 防火墙账户添加/编辑页
+app/view/firewall/group.html           # 安全组列表页
+app/view/firewall/rule.html            # 安全组规则管理页
+```
+
+修改文件：`route/app.php`（新增路由）、`app/view/common/layout.html`（新增「防火墙」菜单）、`app/sql/install.sql` / `app/sql/update.sql`（新增 `*_firewall_account` 表）、`config/app.php`（版本号）。
 
 ## 部署方式
 
-### 自部署
+与 dnsmgr 完全一致（PHP 8.2+ / MySQL 或 SQLite）：
 
-可以使用宝塔、Kangle等任意支持PHP-MySQL的环境部署
+1. 网站运行目录设为 `public`，伪静态设为 ThinkPHP；
+2. 若使用源码包，执行 `composer install --no-dev`；
+3. 访问网站自动进入安装页面，完成安装（会创建 `*_firewall_account` 表）；
+4. 登录后左侧菜单出现「防火墙」→「安全组管理 / 防火墙账户」。
 
-* 从[Release](https://github.com/netcccyun/dnsmgr/releases)页面下载安装包
+> 从旧版 dnsmgr 升级：覆盖代码后，首次访问首页会自动执行 `update.sql` 建表（`dbversion` 已由 1049 提升至 1050）。
 
-* 运行环境要求PHP8.0+，MySQL5.6+ or SQLite
+## 使用步骤
 
-* 设置网站运行目录为`public`
+1. 进入「防火墙 → 防火墙账户」，点击「添加」，选择平台并填写 AK/SK（华为云还需填写**项目ID**），系统会即时校验密钥；
+2. 进入「防火墙 → 安全组管理」，选择云账户与地域，即可看到该地域下的安全组；
+3. 点击安全组的「规则」，查看入/出方向规则，并可通过顶部表单添加规则、逐条删除规则。
 
-* 设置伪静态为`ThinkPHP`
+## 各厂商 AK/SK 与权限准备
 
-* 如果是下载的Source code包，还需Composer安装依赖（Release页面下载的安装包不需要）
+### 阿里云
+- 在 RAM 控制台创建用户，勾选「OpenAPI 调用访问」，获取 AccessKeyId / AccessKeySecret；
+- 建议授权策略 `AliyunECSFullAccess`（或至少 `ecs:DescribeSecurityGroups`、`ecs:DescribeSecurityGroupAttribute`、`ecs:AuthorizeSecurityGroup`、`ecs:RevokeSecurityGroup`、`ecs:CreateSecurityGroup`、`ecs:DeleteSecurityGroup`）。
 
-  ```
-  composer install --no-dev
-  ```
+### 腾讯云
+- 在访问管理（CAM）创建子用户/API 密钥，获取 SecretId / SecretKey；
+- 建议授权策略 `QcloudVPCFullAccess`（安全组属于 VPC 产品）。
 
-* 访问网站，会自动跳转到安装页面，根据提示安装完成
+### 华为云
+- 在「我的凭证 → 访问密钥」创建 AK/SK；
+- **项目ID**：在「我的凭证 → 项目列表」中选择目标地域，复制对应的项目ID。华为云的项目ID是按地域区分的，如需管理多个地域，请分别添加多个账户（每个账户对应一个地域的项目ID）；
+- 建议授权 `VPC FullAccess`（或至少 `vpc:securityGroups:*`、`vpc:securityGroupRules:*`）。
 
-* 访问首页登录控制面板
+## 端口与协议填写说明
 
-* 后续更新方式：重新下载安装包上传覆盖即可
+- 端口：`22`（单端口）、`22-80`（连续范围）、`1-65535`（全部端口），留空表示全部端口；
+- 协议：TCP / UDP / ICMP / 全部；
+- 网段：如 `0.0.0.0/0`（IPv4 CIDR）；
+- 华为云规则仅支持「放行」，且 ICMP 默认放行全部类型/代码。
 
-##### 伪静态规则
+## 安全提示
 
-* Nginx
+- AK/SK 明文保存在本地数据库中，请务必妥善保管数据库，且仅授予**最小权限**（建议专用 RAM 用户，勿使用主账号 AK/SK）；
+- 防火墙为敏感功能，本模块当前仅限**管理员（level=2）**使用；
+- 请勿将本系统暴露在公网而不加访问控制。
 
-```
-location ~* (runtime|application)/ {
-    return 403;
-}
-location / {
-    if (!-e $request_filename) {
-        rewrite ^(.*)$ /index.php?s=$1 last; break;
-    }
-}
-```
+## 免责声明
 
-* Apache
-
-```
-<IfModule mod_rewrite.c>
-  Options +FollowSymlinks -Multiviews
-  RewriteEngine On
-
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteRule ^(.*)$ index.php/$1 [QSA,PT,L]
-</IfModule>
-```
-
-### Docker 部署
-
-首先需要安装Docker，然后执行以下命令拉取镜像并启动（启动后监听8081端口）：
-
-```
-docker run --name dnsmgr -dit -p 8081:80 -v /var/dnsmgr:/app/www netcccyun/dnsmgr
-```
-
-访问并安装好后如果容灾切换未自动启动，重启容器即可：
-
-```
-docker restart dnsmgr
-```
-
-从国内镜像地址拉取：
-
-```
-docker pull swr.cn-east-3.myhuaweicloud.com/netcccyun/dnsmgr:latest
-```
-
-### docker-compose 部署
-
-```
-services:
-  dnsmgr-web:
-    container_name: dnsmgr-web
-    stdin_open: true
-    tty: true
-    ports:
-      - 8081:80
-    volumes:
-      - ./web:/app/www
-    image: netcccyun/dnsmgr
-    depends_on:
-      - dnsmgr-mysql
-    networks:
-      - dnsmgr-network
-
-  dnsmgr-mysql:
-    container_name: dnsmgr-mysql
-    restart: always
-    ports:
-      - 3306:3306
-    volumes:
-      - ./mysql/conf/my.cnf:/etc/mysql/my.cnf
-      - ./mysql/logs:/logs
-      - ./mysql/data:/var/lib/mysql
-    environment:
-      - MYSQL_ROOT_PASSWORD=123456
-      - TZ=Asia/Shanghai
-    image: mysql:5.7
-    networks:
-      - dnsmgr-network
-
-networks:
-  dnsmgr-network:
-    driver: bridge
-```
-
-在运行之前请创建好目录
-
-```
-mkdir -p ./web
-mkdir -p ./mysql/conf
-mkdir -p ./mysql/logs
-mkdir -p ./mysql/data
-
-vim mysql/conf/my.cnf
-[mysqld]
-sql_mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
-```
-
-登陆mysql容器创建数据库
-
-```
-docker exec -it dnsmgr-mysql /bin/bash
-mysql -uroot -p123456
-create database dnsmgr;
-```
-
-在install界面链接IP填写dnsmgr-mysql
-
-## 演示截图
-
-添加域名账户
-
-![](https://p0.meituan.net/csc/090508cdc7aaabd185ba9c76a8c099f9283946.png)
-
-域名管理列表
-
-![](https://p0.meituan.net/csc/60bf3f607d40f30f152ad1f6ee3be098357839.png)
-
-域名DNS解析管理，支持解析批量操作
-
-![](https://p0.meituan.net/csc/f99c599d4febced404c88672dd50d62c212895.png)
-
-用户管理添加用户，支持为用户开启API接口
-
-![](https://p0.meituan.net/csc/d1bd90bedca9b6cbc5da40286bdb5cd5228438.png)
-
-CF优选IP功能，添加优选IP任务
-
-![](https://p1.meituan.net/csc/da70c76753aee4bce044d16fadd56e5f217660.png)
-
-SSL证书申请功能
-
-![](https://blog.cccyun.cn/content/uploadfile/202412/QQ%E6%88%AA%E5%9B%BE20241221154857.png)
-
-![](https://blog.cccyun.cn/content/uploadfile/202412/QQ%E6%88%AA%E5%9B%BE20241221154652.png?a)
-
-SSL证书自动部署功能
-
-![](https://blog.cccyun.cn/content/uploadfile/202412/QQ%E6%88%AA%E5%9B%BE20241221154702.png)
-
-![](https://blog.cccyun.cn/content/uploadfile/202412/QQ%E6%88%AA%E5%9B%BE20241221154804.png)
-
-## 支持与反馈
-
-🌐 作者信息：消失的彩虹海(https://blog.cccyun.cn)
-
-⭐ 如果您觉得本项目对您有帮助，欢迎给项目点个 Star
-
-🤝 捐赠：
-
-<img height="240" src="https://wkphoto.bj.bcebos.com/d8f9d72a6059252db065f556249b033b5bb5b976.jpg">
-
-### 其他推荐
-
-- [彩虹云主机 - 免备案CDN/虚拟主机](https://www.cccyun.net/)
-- [小白云高防云服务器](https://www.xiaobaiyun.cn/aff/GMLPMFOV)
-
+本项目仅供学习与合法运维使用。增删安全组规则可能影响服务器网络可达性，操作前请确认风险；因误操作导致的服务不可达、数据丢失等问题，作者不承担任何责任。
