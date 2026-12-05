@@ -45,8 +45,9 @@ class tencent implements FirewallInterface
 
     public function check()
     {
-        $data = $this->request('DescribeRegions', []);
-        return $data !== false && isset($data['RegionSet']);
+        // 腾讯云 VPC 接口均需携带 Region，用默认地域校验密钥有效性
+        $data = $this->request('DescribeSecurityGroups', [], 'ap-guangzhou');
+        return $data !== false;
     }
 
     public function getSecurityGroupList($region, $pageNumber = 1, $pageSize = 20, $keyword = null)
