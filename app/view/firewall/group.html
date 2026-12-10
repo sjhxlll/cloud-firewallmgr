@@ -60,21 +60,24 @@ function currentAccountType(){
 
 function fillRegions(type){
 	var sel = $('#region');
-	var pre = sel.val();
 	sel.empty();
-	sel.append('<option value="">全部地域</option>');
+	sel.append('<option value="">请选择地域</option>');
 	if(type && regions[type]){
 		Object.keys(regions[type]).forEach(function(id){
 			sel.append('<option value="'+id+'">'+regions[type][id]+'</option>');
 		});
 	}
-	if(pre){
-		sel.val(pre);
-	}
 }
 
 function reloadTable(){
 	$('#listTable').bootstrapTable('refresh');
+}
+
+function goRule(key){
+	var d = JSON.parse(decodeURIComponent(key));
+	var aid = $('#aid').val();
+	var region = $('#region').val();
+	window.location.href = '/firewall/rule/'+aid+'/'+encodeURIComponent(region)+'/'+encodeURIComponent(d.gid)+'?groupname='+encodeURIComponent(d.gname);
 }
 
 function doSearch(){
@@ -85,19 +88,19 @@ function doSearch(){
 $(document).ready(function(){
 	updateToolbar();
 
-	// 默认选中第一个账户
-	if(!$('#aid').val() && accounts.length > 0){
-		$('#aid').val(accounts[0].id);
+	// 云账户只取 URL 参数（?aid=X），未指定时保持“请选择云账户”，避免默认跳到某个账户
+	var urlAid = window.$_GET['aid'] || '';
+	var urlRegion = window.$_GET['region'] || '';
+	if(urlAid && $('#aid option[value="'+urlAid+'"]').length){
+		$('#aid').val(urlAid);
 	}
+
+	// 先按当前账户的云厂商重建地域下拉，再回填地域
 	fillRegions(currentAccountType());
 
-	// 地域优先取 URL 参数，否则默认第一个地域
-	if(window.$_GET && window.$_GET['region']){
-		$('#region').val(window.$_GET['region']);
-	}
-	if(!$('#region').val()){
-		var first = $('#region option').eq(1).val();
-		if(first) $('#region').val(first);
+	// 地域只取 URL 参数（?region=X），未指定时保持“请选择地域”，避免默认跳到第一个地域
+	if(urlRegion && $('#region option[value="'+urlRegion+'"]').length){
+		$('#region').val(urlRegion);
 	}
 
 	$('#aid').on('change', function(){
@@ -138,7 +141,8 @@ $(document).ready(function(){
 				field: 'action',
 				title: '操作',
 				formatter: function(value, row, index) {
-					return '<a href="/firewall/rule?aid='+$('#aid').val()+'&region='+encodeURIComponent($('#region').val())+'&groupid='+encodeURIComponent(row.GroupId)+'&groupname='+encodeURIComponent(row.Name)+'" class="btn btn-info btn-xs">规则</a> <a href="javascript:delGroup(\''+row.GroupId+'\')" class="btn btn-danger btn-xs">删除</a>';
+					var key = encodeURIComponent(JSON.stringify({gid: row.GroupId, gname: row.Name})).replace(/'/g, '%27');
+					return '<a href="javascript:goRule(\''+key+'\')" class="btn btn-info btn-xs">规则</a> <a href="javascript:delGroup(\''+row.GroupId+'\')" class="btn btn-danger btn-xs">删除</a>';
 				}
 			},
 		],

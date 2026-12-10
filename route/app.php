@@ -17,6 +17,8 @@ use think\middleware\SessionInit;
 
 Route::pattern([
     'id'   => '\d+',
+    'region' => '[A-Za-z0-9\-]+',
+    'groupid' => '[A-Za-z0-9\-]+',
 ]);
 
 Route::any('/install', 'install/index')
@@ -65,6 +67,7 @@ Route::group(function () {
     Route::post('/firewall/group/create', 'firewall/fgroup_create');
     Route::post('/firewall/group/delete', 'firewall/fgroup_delete');
     Route::get('/firewall/region', 'firewall/fregion');
+    Route::get('/firewall/rule/:aid/:region/:groupid', 'firewall/frule');
     Route::get('/firewall/rule', 'firewall/frule');
     Route::post('/firewall/rule/data', 'firewall/frule_data');
     Route::post('/firewall/rule/add', 'firewall/frule_add');

@@ -173,10 +173,10 @@ class Firewall extends BaseController
     public function frule()
     {
         if (!checkPermission(2)) return $this->alert('error', '无权限');
-        $aid = input('get.aid/d');
-        $region = input('get.region', null, 'trim');
-        $groupid = input('get.groupid', null, 'trim');
-        $groupname = input('get.groupname', null, 'trim');
+        $aid = input('param.aid/d');
+        $region = input('param.region', null, 'trim');
+        $groupid = input('param.groupid', null, 'trim');
+        $groupname = input('param.groupname', '', 'trim');
         if (!$aid || !$region || !$groupid) return $this->alert('error', '参数错误');
         $account = Db::name('firewall_account')->where('id', $aid)->find();
         if (!$account) return $this->alert('error', '云账户不存在');
@@ -196,6 +196,8 @@ class Firewall extends BaseController
         $aid = input('param.aid/d');
         $region = input('param.region', null, 'trim');
         $groupid = input('param.groupid', null, 'trim');
+        $offset = input('param.offset/d');
+        $limit = input('param.limit/d');
         if (!$aid || !$region || !$groupid) return json(['total' => 0, 'rows' => []]);
         $model = FirewallHelper::getModel($aid);
         if (!$model) return json(['total' => 0, 'rows' => []]);
@@ -203,7 +205,8 @@ class Firewall extends BaseController
         if ($list === false) {
             return json(['total' => 0, 'rows' => [], 'error' => $model->getError()]);
         }
-        return json(['total' => count($list), 'rows' => $list]);
+        $rows = $limit > 0 ? array_slice($list, $offset, $limit) : $list;
+        return json(['total' => count($list), 'rows' => $rows]);
     }
 
     public function frule_add()

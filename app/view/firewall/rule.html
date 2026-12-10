@@ -39,7 +39,7 @@
 					<label>网段</label>
 					<input type="text" id="f_cidr" class="form-control" placeholder="0.0.0.0/0" style="width:140px;">
 				</div>
-				{if $meta.action}
+				{if $meta['action']}
 				<div class="form-group">
 					<label>策略</label>
 					<select id="f_action" class="form-control">
@@ -48,7 +48,7 @@
 					</select>
 				</div>
 				{/if}
-				{if $meta.priority}
+				{if $meta['priority']}
 				<div class="form-group">
 					<label>优先级</label>
 					<input type="number" id="f_priority" class="form-control" value="1" min="1" max="100" style="width:80px;">
@@ -64,14 +64,6 @@
 	</div>
 
 	<div class="form-inline" style="margin-bottom: 8px;">
-		<div class="form-group">
-			<label>方向筛选</label>
-			<select id="directionFilter" class="form-control">
-				<option value="">全部</option>
-				<option value="ingress">入方向</option>
-				<option value="egress">出方向</option>
-			</select>
-		</div>
 		<a href="javascript:refreshTable()" class="btn btn-default" title="刷新规则列表"><i class="fa fa-refresh"></i> 刷新</a>
 	</div>
 
@@ -113,19 +105,10 @@ function actionText(a){
 
 $(document).ready(function(){
 	updateToolbar();
-	$('#directionFilter').on('change', function(){
-		var v = $(this).val();
-		if(v){
-			$('#listTable').bootstrapTable('filterBy', {Direction: v});
-		}else{
-			$('#listTable').bootstrapTable('filterBy', {});
-		}
-	});
 
 	$("#listTable").bootstrapTable({
 		url: tableUrl(),
 		classes: 'table table-striped table-hover table-bordered',
-		pagination: false,
 		columns: [
 			{
 				field: 'Direction',
