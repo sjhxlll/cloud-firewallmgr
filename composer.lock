@@ -914,8 +914,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-09-16T14:15:10+00:00",
-            "published-time": "2026-11-04T11:25:34+00:00"
+            "time": "2026-09-16T14:15:10+00:00"
         },
         {
             "name": "symfony/polyfill-ctype",
@@ -998,8 +997,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-04-10T16:19:22+00:00",
-            "published-time": "2026-04-26T14:44:50+00:00"
+            "time": "2026-04-10T16:19:22+00:00"
         },
         {
             "name": "symfony/polyfill-intl-idn",
@@ -1256,8 +1254,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-28T09:35:49+00:00",
-            "published-time": "2026-10-28T10:07:45+00:00"
+            "time": "2026-10-28T09:35:49+00:00"
         },
         {
             "name": "symfony/polyfill-php80",
@@ -1577,8 +1574,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-04T08:27:22+00:00",
-            "published-time": "2026-11-04T11:28:41+00:00"
+            "time": "2026-11-04T08:27:22+00:00"
         },
         {
             "name": "topthink/framework",
@@ -1742,16 +1738,16 @@
         },
         {
             "name": "topthink/think-orm",
-            "version": "v4.0.51",
+            "version": "v4.0.52",
             "source": {
                 "type": "git",
                 "url": "https://github.com/top-think/think-orm.git",
-                "reference": "46abe2f824eb3bcb117d4c0ce93b203b592b79f7"
+                "reference": "68861606465c65788c318c6af55043cb8982dc08"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/top-think/think-orm/zipball/46abe2f824eb3bcb117d4c0ce93b203b592b79f7",
-                "reference": "46abe2f824eb3bcb117d4c0ce93b203b592b79f7",
+                "url": "https://api.github.com/repos/top-think/think-orm/zipball/68861606465c65788c318c6af55043cb8982dc08",
+                "reference": "68861606465c65788c318c6af55043cb8982dc08",
                 "shasum": ""
             },
             "require": {
@@ -1796,9 +1792,9 @@
             ],
             "support": {
                 "issues": "https://github.com/top-think/think-orm/issues",
-                "source": "https://github.com/top-think/think-orm/tree/v4.0.51"
+                "source": "https://github.com/top-think/think-orm/tree/v4.0.52"
             },
-            "time": "2025-12-18T13:11:52+00:00"
+            "time": "2026-12-08T12:14:42+00:00"
         },
         {
             "name": "topthink/think-template",
@@ -2045,8 +2041,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-25T21:04:04+00:00",
-            "published-time": "2026-10-28T18:20:00+00:00"
+            "time": "2026-10-25T21:04:04+00:00"
         },
         {
             "name": "topthink/think-trace",
@@ -2120,5 +2115,5 @@
     "platform-overrides": {
         "php": "8.2.0"
     },
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
